@@ -6,7 +6,6 @@
  * ssim.ts - part of Image Quantization Library
  */
 import { PointContainer } from '../utils/pointContainer';
-import { Y } from '../constants/bt709';
 
 // based on https://github.com/rhys-e/structural-similarity
 // http://en.wikipedia.org/wiki/Structural_similarity
@@ -126,8 +125,10 @@ function calculateLumaValuesForWindow(
     const offset = j * image.getWidth();
     for (let i = x; i < x + width; i++) {
       const point = pointArray[offset + i];
-      lumaValues[counter] =
-        point.r * Y.RED + point.g * Y.GREEN + point.b * Y.BLUE;
+      // Brightness is the same linear-light value as Point#getLuminosity
+      // used by the single-pixel read-outs, so SSIM and the printed
+      // brightness are computed on one and the same luma scale.
+      lumaValues[counter] = point.getLuminosity(false);
       counter++;
     }
   }

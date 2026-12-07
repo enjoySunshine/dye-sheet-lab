@@ -5,7 +5,7 @@
  *
  * point.ts - part of Image Quantization Library
  */
-import { Y } from '../constants/bt709';
+import { rgb2xyz } from '../conversion/rgb2xyz';
 
 export interface PointRGBA {
   r: number;
@@ -113,20 +113,22 @@ export class Point implements PointRGBA {
     let b = this.b;
 
     if (useAlphaChannel) {
+      // The ink is laid on white paper: composite the source over the
+      // white sheet in encoded sRGB first, so the reading describes the
+      // color that is finally seen on the paper.
       r = Math.min(255, 255 - this.a + (this.a * r) / 255);
       g = Math.min(255, 255 - this.a + (this.a * g) / 255);
       b = Math.min(255, 255 - this.a + (this.a * b) / 255);
     }
 
-    // var luma = this.r * Point._RED_COEFFICIENT + this.g * Point._GREEN_COEFFICIENT + this.b * Point._BLUE_COEFFICIENT;
-
-    /*
-     if(useAlphaChannel) {
-     luma = (luma * (255 - this.a)) / 255;
-     }
-     */
-
-    return r * Y.RED + g * Y.GREEN + b * Y.BLUE;
+    // Brightness follows the color-conversion path: decode the sRGB
+    // transfer function to linear light and weight the linear channels
+    // with ITU-R BT.709 (the same calculation as rgb2xyz). The result is
+    // scaled back to the 0..255 range, so the 8-bit SSIM constants keep
+    // their meaning. SSIM reads its luma channel through this same
+    // method, hence the pixel read-out and the similarity brightness are
+    // one and the same value.
+    return rgb2xyz(r, g, b).y * 255;
   }
 
   private _loadUINT32() {
